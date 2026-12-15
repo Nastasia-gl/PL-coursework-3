@@ -50,6 +50,24 @@ void draw_menu(void) {
     }
 }
 
+static Texture2D dot_texture = { 0 };
+static int dot_texture_radius = 0;
+
+static void ensure_dot_texture(int radius) {
+    if (dot_texture.id != 0 && dot_texture_radius == radius) return;
+    if (dot_texture.id != 0) UnloadTexture(dot_texture);
+
+    const int scale = 4;   
+    int size = 2 * radius * scale;
+    Color clear_yellow = { YELLOW.r, YELLOW.g, YELLOW.b, 0 };
+    Image img = GenImageColor(size, size, clear_yellow);
+    ImageDrawCircle(&img, size / 2, size / 2, radius * scale, YELLOW);
+    dot_texture = LoadTextureFromImage(img);
+    UnloadImage(img);
+    SetTextureFilter(dot_texture, TEXTURE_FILTER_BILINEAR);
+    dot_texture_radius = radius;
+}
+
 void draw_game(Camera2D camera) {
     camera.target = (Vector2){ pacman.x * cellSize, pacman.y * cellSize };
     BeginMode2D(camera);
@@ -68,15 +86,26 @@ void draw_game(Camera2D camera) {
             if (tile == TILE_WALL) {
                 DrawRectangle(pos.x, pos.y, cellSize - 1, cellSize - 1, DARKBLUE);
             }
-            else if (tile == TILE_DOT) {
-                DrawCircle(pos.x + cellSize / 2, pos.y + cellSize / 2, cellSize / 5, YELLOW);
-            }
             else if (tile == TILE_DEATH_ZONE) {
                 static int pulse = 0;
                 pulse++;
                 Color deathColor = (pulse / 3) % 2 == 0 ? RED : (Color) { 255, 50, 50, 255 };
                 DrawRectangle(pos.x, pos.y, cellSize - 1, cellSize - 1, deathColor);
                 DrawRectangleLines(pos.x, pos.y, cellSize - 1, cellSize - 1, ORANGE);
+            }
+        }
+    }
+
+    int dot_radius = cellSize / 5;
+    ensure_dot_texture(dot_radius);
+    Rectangle dot_src = { 0, 0, (float)dot_texture.width, (float)dot_texture.height };
+    for (int y = render_start_y; y <= render_end_y; y++) {
+        for (int x = 0; x < MAZE_WIDTH; x++) {
+            if (get_tile_at(x, y) == TILE_DOT) {
+                Rectangle dot_dst = { (float)(x * cellSize + cellSize / 2 - dot_radius),
+                                      (float)(y * cellSize + cellSize / 2 - dot_radius),
+                                      (float)(2 * dot_radius), (float)(2 * dot_radius) };
+                DrawTexturePro(dot_texture, dot_src, dot_dst, (Vector2) { 0, 0 }, 0.0f, WHITE);
             }
         }
     }
