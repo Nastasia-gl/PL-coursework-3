@@ -53,9 +53,12 @@ void draw_menu(void) {
 void draw_game(Camera2D camera) {
     camera.target = (Vector2){ pacman.x * cellSize, pacman.y * cellSize };
     BeginMode2D(camera);
-
+ 
+    int visible_half = screenHeight / (2 * cellSize) + 2;
     int render_start_y = pacman.y - 15;
     int render_end_y = pacman.y + 25;
+    if (render_start_y < pacman.y - visible_half) render_start_y = pacman.y - visible_half;
+    if (render_end_y > pacman.y + visible_half) render_end_y = pacman.y + visible_half;
 
     for (int y = render_start_y; y <= render_end_y; y++) {
         for (int x = 0; x < MAZE_WIDTH; x++) {
@@ -79,7 +82,7 @@ void draw_game(Camera2D camera) {
     }
 
     for (int i = 0; i < MAX_BONUSES; i++) {
-        if (bonuses[i].active) {
+        if (bonuses[i].active && bonuses[i].y >= render_start_y && bonuses[i].y <= render_end_y) {
             Vector2 pos = { bonuses[i].x * cellSize, bonuses[i].y * cellSize };
             DrawCircle(pos.x + cellSize / 2, pos.y + cellSize / 2, cellSize / 3, GOLD);
             DrawText(TextFormat("%d", bonuses[i].value),
@@ -90,7 +93,7 @@ void draw_game(Camera2D camera) {
     if (game_state != GAME_EASY_MODE) {
         for (int i = 0; i < MAX_GHOSTS; i++) {
             if (!ghosts[i].active) continue;
-
+            if (ghosts[i].y < render_start_y || ghosts[i].y > render_end_y) continue;
             Vector2 pos = { ghosts[i].x * cellSize, ghosts[i].y * cellSize };
             Color ghostColor = (i == 0) ? RED : (i == 1) ? PINK : (i == 2) ? SKYBLUE :
                 (i == 3) ? ORANGE : (i == 4) ? VIOLET : (i == 5) ? GREEN :
