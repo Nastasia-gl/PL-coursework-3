@@ -143,22 +143,8 @@ void draw_game(Camera2D camera) {
 
     if (!is_death_zone(pacman.x, pacman.y)) {
         Vector2 pacPos = { pacman.x * cellSize, pacman.y * cellSize };
-        float angle = 0;
-        switch (pacman.dir) {
-        case DIR_RIGHT: angle = 0; break;
-        case DIR_LEFT:  angle = 180; break;
-        case DIR_UP:    angle = 270; break;
-        case DIR_DOWN:  angle = 90; break;
-        default: break;
-        }
-
-        static int mouth_frame = 0;
-        mouth_frame++;
-        float mouth_angle = (mouth_frame / 8) % 2 == 0 ? 30 : 50;
 
         DrawCircle(pacPos.x + cellSize / 2, pacPos.y + cellSize / 2, cellSize / 2 - 2, YELLOW);
-        DrawCircleSector((Vector2) { pacPos.x + cellSize / 2, pacPos.y + cellSize / 2 },
-            cellSize / 2 - 2, mouth_angle + angle, 360 - mouth_angle + angle, 0, YELLOW);
     }
 
     EndMode2D();
