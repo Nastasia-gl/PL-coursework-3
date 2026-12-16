@@ -78,20 +78,24 @@ void draw_game(Camera2D camera) {
     if (render_start_y < pacman.y - visible_half) render_start_y = pacman.y - visible_half;
     if (render_end_y > pacman.y + visible_half) render_end_y = pacman.y + visible_half;
 
+    const int half_cell = cellSize / 2;
+    const int tile_size = cellSize - 1;
+
     for (int y = render_start_y; y <= render_end_y; y++) {
+        const int tile_y = y * cellSize;   
         for (int x = 0; x < MAZE_WIDTH; x++) {
             TileType tile = get_tile_at(x, y);
-            Vector2 pos = { x * cellSize, y * cellSize };
+            Vector2 pos = { x * cellSize, tile_y };
 
             if (tile == TILE_WALL) {
-                DrawRectangle(pos.x, pos.y, cellSize - 1, cellSize - 1, DARKBLUE);
+                DrawRectangle(pos.x, pos.y, tile_size, tile_size, DARKBLUE);
             }
             else if (tile == TILE_DEATH_ZONE) {
                 static int pulse = 0;
                 pulse++;
                 Color deathColor = (pulse / 3) % 2 == 0 ? RED : (Color) { 255, 50, 50, 255 };
-                DrawRectangle(pos.x, pos.y, cellSize - 1, cellSize - 1, deathColor);
-                DrawRectangleLines(pos.x, pos.y, cellSize - 1, cellSize - 1, ORANGE);
+                DrawRectangle(pos.x, pos.y, tile_size, tile_size, deathColor);
+                DrawRectangleLines(pos.x, pos.y, tile_size, tile_size, ORANGE);
             }
         }
     }
@@ -99,12 +103,13 @@ void draw_game(Camera2D camera) {
     int dot_radius = cellSize / 5;
     ensure_dot_texture(dot_radius);
     Rectangle dot_src = { 0, 0, (float)dot_texture.width, (float)dot_texture.height };
+    const int dot_offset = half_cell - dot_radius;
+    const float dot_size = (float)(2 * dot_radius);
     for (int y = render_start_y; y <= render_end_y; y++) {
+        const float dot_y = (float)(y * cellSize + dot_offset);
         for (int x = 0; x < MAZE_WIDTH; x++) {
             if (get_tile_at(x, y) == TILE_DOT) {
-                Rectangle dot_dst = { (float)(x * cellSize + cellSize / 2 - dot_radius),
-                                      (float)(y * cellSize + cellSize / 2 - dot_radius),
-                                      (float)(2 * dot_radius), (float)(2 * dot_radius) };
+                Rectangle dot_dst = { (float)(x * cellSize + dot_offset), dot_y, dot_size, dot_size };
                 DrawTexturePro(dot_texture, dot_src, dot_dst, (Vector2) { 0, 0 }, 0.0f, WHITE);
             }
         }
@@ -113,11 +118,15 @@ void draw_game(Camera2D camera) {
     for (int i = 0; i < MAX_BONUSES; i++) {
         if (bonuses[i].active && bonuses[i].y >= render_start_y && bonuses[i].y <= render_end_y) {
             Vector2 pos = { bonuses[i].x * cellSize, bonuses[i].y * cellSize };
-            DrawCircle(pos.x + cellSize / 2, pos.y + cellSize / 2, cellSize / 3, GOLD);
-            DrawText(TextFormat("%d", bonuses[i].value),
-                pos.x + cellSize / 4, pos.y + cellSize / 4, cellSize / 3, BLACK);
+            DrawCircle(pos.x + half_cell, pos.y + half_cell, cellSize / 3, GOLD);
+            DrawText(TextFormat("%d", bonuses[i].value), pos.x + cellSize / 4, pos.y + cellSize / 4, cellSize / 3, BLACK);
         }
     }
+
+    const int body_radius = cellSize / 2 - 2;
+    const int eyeSize = cellSize / 7;
+    const int eyeOffset = cellSize / 4;
+    const int pupilSize = eyeSize / 2;
 
     if (game_state != GAME_EASY_MODE) {
         for (int i = 0; i < MAX_GHOSTS; i++) {
@@ -128,23 +137,19 @@ void draw_game(Camera2D camera) {
                 (i == 3) ? ORANGE : (i == 4) ? VIOLET : (i == 5) ? GREEN :
                 (i == 6) ? BROWN : DARKPURPLE;
 
-            DrawCircle(pos.x + cellSize / 2, pos.y + cellSize / 2, cellSize / 2 - 2, ghostColor);
+            DrawCircle(pos.x + half_cell, pos.y + half_cell, body_radius, ghostColor);
 
-            int eyeSize = cellSize / 7;
-            int eyeOffset = cellSize / 4;
-            int pupilSize = eyeSize / 2;
-
-            DrawCircle(pos.x + cellSize / 2 - eyeOffset, pos.y + cellSize / 2 - eyeOffset, eyeSize, WHITE);
-            DrawCircle(pos.x + cellSize / 2 + eyeOffset, pos.y + cellSize / 2 - eyeOffset, eyeSize, WHITE);
-            DrawCircle(pos.x + cellSize / 2 - eyeOffset, pos.y + cellSize / 2 - eyeOffset, pupilSize, BLACK);
-            DrawCircle(pos.x + cellSize / 2 + eyeOffset, pos.y + cellSize / 2 - eyeOffset, pupilSize, BLACK);
+            DrawCircle(pos.x + half_cell - eyeOffset, pos.y + half_cell - eyeOffset, eyeSize, WHITE);
+            DrawCircle(pos.x + half_cell + eyeOffset, pos.y + half_cell - eyeOffset, eyeSize, WHITE);
+            DrawCircle(pos.x + half_cell - eyeOffset, pos.y + half_cell - eyeOffset, pupilSize, BLACK);
+            DrawCircle(pos.x + half_cell + eyeOffset, pos.y + half_cell - eyeOffset, pupilSize, BLACK);
         }
     }
 
     if (!is_death_zone(pacman.x, pacman.y)) {
         Vector2 pacPos = { pacman.x * cellSize, pacman.y * cellSize };
 
-        DrawCircle(pacPos.x + cellSize / 2, pacPos.y + cellSize / 2, cellSize / 2 - 2, YELLOW);
+        DrawCircle(pacPos.x + half_cell, pacPos.y + half_cell, body_radius, YELLOW);
     }
 
     EndMode2D();
