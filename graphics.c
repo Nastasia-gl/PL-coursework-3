@@ -132,17 +132,20 @@ void draw_game(Camera2D camera) {
         for (int i = 0; i < MAX_GHOSTS; i++) {
             if (!ghosts[i].active) continue;
             if (ghosts[i].y < render_start_y || ghosts[i].y > render_end_y) continue;
-            Vector2 pos = { ghosts[i].x * cellSize, ghosts[i].y * cellSize };
-            Color ghostColor = (i == 0) ? RED : (i == 1) ? PINK : (i == 2) ? SKYBLUE :
+            const int cx = ghosts[i].x * cellSize + half_cell;
+            const int cy = ghosts[i].y * cellSize + half_cell;
+            const int eye_left = cx - eyeOffset;
+            const int eye_right = cx + eyeOffset;
+            const int eye_y = cy - eyeOffset;            Color ghostColor = (i == 0) ? RED : (i == 1) ? PINK : (i == 2) ? SKYBLUE :
                 (i == 3) ? ORANGE : (i == 4) ? VIOLET : (i == 5) ? GREEN :
                 (i == 6) ? BROWN : DARKPURPLE;
 
-            DrawCircle(pos.x + half_cell, pos.y + half_cell, body_radius, ghostColor);
+            DrawCircle(cx, cy, body_radius, ghostColor);
 
-            DrawCircle(pos.x + half_cell - eyeOffset, pos.y + half_cell - eyeOffset, eyeSize, WHITE);
-            DrawCircle(pos.x + half_cell + eyeOffset, pos.y + half_cell - eyeOffset, eyeSize, WHITE);
-            DrawCircle(pos.x + half_cell - eyeOffset, pos.y + half_cell - eyeOffset, pupilSize, BLACK);
-            DrawCircle(pos.x + half_cell + eyeOffset, pos.y + half_cell - eyeOffset, pupilSize, BLACK);
+            DrawCircle(eye_left, eye_y, eyeSize, WHITE);
+            DrawCircle(eye_right, eye_y, eyeSize, WHITE);
+            DrawCircle(eye_left, eye_y, pupilSize, BLACK);
+            DrawCircle(eye_right, eye_y, pupilSize, BLACK);
         }
     }
 
@@ -158,15 +161,16 @@ void draw_game(Camera2D camera) {
     int smallFontSize = (screenHeight < 600) ? 15 : 20;
 
     DrawRectangle(0, 0, screenWidth, 55, Fade(BLACK, 0.85f));
+    const int center_x = screenWidth / 2;
 
     DrawText(TextFormat("SCORE: %d", score), 10, 10, uiFontSize, YELLOW);
-    DrawText("PACMAN 256", screenWidth / 2 - 100, 10, uiFontSize, RED);
+    DrawText("PACMAN 256", center_x - 100, 10, uiFontSize, RED);
 
     if (game_state == GAME_BOT_MODE) {
-        DrawText("BOT MODE ACTIVE", screenWidth / 2 - 80, 35, smallFontSize, GREEN);
+        DrawText("BOT MODE ACTIVE", center_x - 80, 35, smallFontSize, GREEN);
     }
     if (game_state == GAME_EASY_MODE) {
-        DrawText("EASY MODE (NO GHOSTS)", screenWidth / 2 - 100, 35, smallFontSize, LIME);
+        DrawText("EASY MODE (NO GHOSTS)", center_x - 100, 35, smallFontSize, LIME);
     }
 
     const char* speed_text = "";
@@ -182,10 +186,10 @@ void draw_game(Camera2D camera) {
     if (distance_to_death < 10 && distance_to_death > 0) {
         int warningFontSize = (screenHeight < 600) ? 15 : 25;
         DrawText(TextFormat("!!! DEATH ZONE %d !!!", distance_to_death),
-            screenWidth / 2 - 150, screenHeight - 50, warningFontSize, RED);
+            center_x - 150, screenHeight - 50, warningFontSize, RED);
     }
 
-    DrawText(TextFormat("LEVEL: %d", current_level), screenWidth / 2 - 50, 35, smallFontSize, WHITE);
+    DrawText(TextFormat("LEVEL: %d", current_level), center_x - 50, 35, smallFontSize, WHITE);
     DrawText(TextFormat("HIGH SCORE: %d", stats.high_score), 10, 40, smallFontSize, GOLD);
 }
 
