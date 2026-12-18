@@ -8,6 +8,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#ifdef _WIN32
+__declspec(dllimport) unsigned int __stdcall timeBeginPeriod(unsigned int uPeriod);
+__declspec(dllimport) void __stdcall Sleep(unsigned long dwMilliseconds);
+#pragma comment(lib, "winmm.lib")
+#endif
+
 // External function declarations from graphics.c
 void draw_menu(void);
 void draw_game(Camera2D camera);
@@ -20,8 +26,11 @@ int main(void) {
 
     InitWindow(screenWidth, screenHeight, "PACMAN 256 - ESCAPE THE GLITCH!");
     SetWindowState(FLAG_FULLSCREEN_MODE | FLAG_WINDOW_RESIZABLE);
-    SetTargetFPS(30);
-
+    SetTargetFPS(0);  
+#ifdef _WIN32
+    timeBeginPeriod(1);   
+#endif
+    const double frame_time = 1.0 / 30.0;
     HideCursor();
 
     load_statistics();
@@ -33,13 +42,13 @@ int main(void) {
     camera.offset = (Vector2){ screenWidth / 2, screenHeight / 2 };
 
     while (!WindowShouldClose()) {
+        const double frame_start = GetTime();
         // Сворачивание окна по клавише Home
         if (IsKeyPressed(KEY_HOME)) {
             MinimizeWindow();
         }
 
         // Также можно сворачивать по Alt+Tab (это работает автоматически в Windows)
-
         if (game_state == GAME_MENU) {
             if (IsKeyPressed(KEY_UP)) {
                 menu_selection = (menu_selection - 1 + MENU_ITEMS_COUNT) % MENU_ITEMS_COUNT;
@@ -120,6 +129,13 @@ int main(void) {
         DrawText("HOME - Minimize window", 10, GetScreenHeight() - 25, 15, GRAY);
 
         EndDrawing();
+        double remaining = frame_time - (GetTime() - frame_start);
+#ifdef _WIN32
+        if (remaining > 0.002) {
+            Sleep((unsigned long)((remaining - 0.001) * 1000.0));
+        }
+#endif
+        while (GetTime() - frame_start < frame_time) {}
     }
 
     cleanup();
